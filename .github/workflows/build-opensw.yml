@@ -1,0 +1,51 @@
+
+name: Build OpenSw APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout OpenSw
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android dependencies
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;28.2.13676358" \
+            "cmake;3.31.6"
+
+      - name: Compile OpenSw
+        working-directory: src/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleOpenSwRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenSw-Release-APK
+          path: src/android/app/build/outputs/apk/openSw/release/app-openSw-release.apk
+          if-no-files-found: error
+          retention-days: 7
